@@ -1,0 +1,584 @@
+blueprint:
+  name: Hue Tap Dial - multi-press and dial groups (Z2M)
+  description: >-
+    ## Philips Hue Tap Dial (RDM002) via Zigbee2MQTT
+
+
+    **Buttons 1-4:** 1, 2 or 3 short presses each run their own action.
+    Set *Highest press count* per button: a button set to *1 press only* reacts at once,
+    otherwise the single press waits for the multi-press window.
+
+
+    **Hold button 1-4:** selects dial group 1-4. The group stays selected for the
+    *selection timeout* (restarted by each hold and, optionally, by dial use), then falls back
+    to group 0 (*unselected*). Holding another button switches group at once.
+
+
+    **Dial:** runs the left/right action of the selected group. These variables can be
+    used in dial actions: `dial_direction` (left/right), `dial_speed` (step/slow/fast),
+    `dial_percent` (from the settings, by speed), `dial_delta` (+dial_percent right,
+    -dial_percent left), `dial_step_size` (raw Z2M action_step_size).
+
+
+    **Required helpers (Settings > Devices & services > Helpers):**
+
+    - Number: min 0, max 4, step 1 (selected group)
+
+    - Timer: turn on *Restore* (selection timeout)
+
+    - Text: default settings (press memory, used internally)
+
+
+    Needs Home Assistant 2024.10 or newer.
+  domain: automation
+  input:
+    setup_section:
+      name: Device and helpers
+      icon: mdi:cog
+      input:
+        mqtt_topic:
+          name: MQTT topic
+          description: Z2M topic of the tap dial, e.g. "zigbee2mqtt/Living Room Tap Dial"
+          selector:
+            text:
+        group_helper:
+          name: Selected group helper
+          description: Number helper (0-4, step 1). 0 = unselected.
+          selector:
+            entity:
+              filter:
+                - domain: input_number
+        selection_timer:
+          name: Selection timer helper
+          description: Timer helper that counts down the selection timeout.
+          selector:
+            entity:
+              filter:
+                - domain: timer
+        press_memory:
+          name: Press memory helper
+          description: Text helper used internally to count presses (default settings are fine).
+          selector:
+            entity:
+              filter:
+                - domain: input_text
+    timing_section:
+      name: Timing and dial settings
+      icon: mdi:timer-cog-outline
+      collapsed: true
+      input:
+        multi_press_window:
+          name: Multi-press window
+          description: Max time between presses to count as double/triple press.
+          default: 400
+          selector:
+            number:
+              min: 200
+              max: 1000
+              step: 50
+              unit_of_measurement: ms
+              mode: slider
+        selection_timeout:
+          name: Selection timeout
+          description: How long a held group stays selected before falling back to group 0.
+          default:
+            hours: 0
+            minutes: 2
+            seconds: 0
+          selector:
+            duration:
+        extend_on_dial:
+          name: Dial use restarts the timeout
+          description: When on, turning the dial restarts the selection timeout.
+          default: true
+          selector:
+            boolean:
+        dial_percent_step:
+          name: Dial percent - step
+          description: Value of dial_percent for a single step (start of a turn).
+          default: 5
+          selector:
+            number: {min: 1, max: 50, step: 1, unit_of_measurement: "%"}
+        dial_percent_slow:
+          name: Dial percent - slow
+          description: Value of dial_percent for a slow turn.
+          default: 10
+          selector:
+            number: {min: 1, max: 50, step: 1, unit_of_measurement: "%"}
+        dial_percent_fast:
+          name: Dial percent - fast
+          description: Value of dial_percent for a fast turn.
+          default: 20
+          selector:
+            number: {min: 1, max: 50, step: 1, unit_of_measurement: "%"}
+    button_1_section:
+      name: Button 1 / group 1
+      icon: mdi:numeric-1-circle-outline
+      collapsed: true
+      input:
+        button_1_max_presses:
+          name: Button 1 - highest press count
+          description: Use "1 press only" for an instant reaction when no double/triple action is used.
+          default: "2"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
+        button_1_single:
+          name: Button 1 - 1 press
+          default: []
+          selector:
+            action:
+        button_1_double:
+          name: Button 1 - 2 presses
+          default: []
+          selector:
+            action:
+        button_1_triple:
+          name: Button 1 - 3 presses
+          default: []
+          selector:
+            action:
+        button_1_hold:
+          name: Button 1 - hold
+          description: Runs once per hold, every time (also when group 1 is already selected). The hold still selects group 1.
+          default: []
+          selector:
+            action:
+        group_1_selected:
+          name: Group 1 - when selected (hold)
+          description: Runs only when the selected group changes to 1 (not when it is already selected), e.g. a short flash or sound.
+          default: []
+          selector:
+            action:
+        group_1_dial_left:
+          name: Group 1 - dial left
+          default: []
+          selector:
+            action:
+        group_1_dial_right:
+          name: Group 1 - dial right
+          default: []
+          selector:
+            action:
+    button_2_section:
+      name: Button 2 / group 2
+      icon: mdi:numeric-2-circle-outline
+      collapsed: true
+      input:
+        button_2_max_presses:
+          name: Button 2 - highest press count
+          description: Use "1 press only" for an instant reaction when no double/triple action is used.
+          default: "2"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
+        button_2_single:
+          name: Button 2 - 1 press
+          default: []
+          selector:
+            action:
+        button_2_double:
+          name: Button 2 - 2 presses
+          default: []
+          selector:
+            action:
+        button_2_triple:
+          name: Button 2 - 3 presses
+          default: []
+          selector:
+            action:
+        button_2_hold:
+          name: Button 2 - hold
+          description: Runs once per hold, every time (also when group 2 is already selected). The hold still selects group 2.
+          default: []
+          selector:
+            action:
+        group_2_selected:
+          name: Group 2 - when selected (hold)
+          description: Runs only when the selected group changes to 2 (not when it is already selected), e.g. a short flash or sound.
+          default: []
+          selector:
+            action:
+        group_2_dial_left:
+          name: Group 2 - dial left
+          default: []
+          selector:
+            action:
+        group_2_dial_right:
+          name: Group 2 - dial right
+          default: []
+          selector:
+            action:
+    button_3_section:
+      name: Button 3 / group 3
+      icon: mdi:numeric-3-circle-outline
+      collapsed: true
+      input:
+        button_3_max_presses:
+          name: Button 3 - highest press count
+          description: Use "1 press only" for an instant reaction when no double/triple action is used.
+          default: "2"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
+        button_3_single:
+          name: Button 3 - 1 press
+          default: []
+          selector:
+            action:
+        button_3_double:
+          name: Button 3 - 2 presses
+          default: []
+          selector:
+            action:
+        button_3_triple:
+          name: Button 3 - 3 presses
+          default: []
+          selector:
+            action:
+        button_3_hold:
+          name: Button 3 - hold
+          description: Runs once per hold, every time (also when group 3 is already selected). The hold still selects group 3.
+          default: []
+          selector:
+            action:
+        group_3_selected:
+          name: Group 3 - when selected (hold)
+          description: Runs only when the selected group changes to 3 (not when it is already selected), e.g. a short flash or sound.
+          default: []
+          selector:
+            action:
+        group_3_dial_left:
+          name: Group 3 - dial left
+          default: []
+          selector:
+            action:
+        group_3_dial_right:
+          name: Group 3 - dial right
+          default: []
+          selector:
+            action:
+    button_4_section:
+      name: Button 4 / group 4
+      icon: mdi:numeric-4-circle-outline
+      collapsed: true
+      input:
+        button_4_max_presses:
+          name: Button 4 - highest press count
+          description: Use "1 press only" for an instant reaction when no double/triple action is used.
+          default: "2"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
+        button_4_single:
+          name: Button 4 - 1 press
+          default: []
+          selector:
+            action:
+        button_4_double:
+          name: Button 4 - 2 presses
+          default: []
+          selector:
+            action:
+        button_4_triple:
+          name: Button 4 - 3 presses
+          default: []
+          selector:
+            action:
+        button_4_hold:
+          name: Button 4 - hold
+          description: Runs once per hold, every time (also when group 4 is already selected). The hold still selects group 4.
+          default: []
+          selector:
+            action:
+        group_4_selected:
+          name: Group 4 - when selected (hold)
+          description: Runs only when the selected group changes to 4 (not when it is already selected), e.g. a short flash or sound.
+          default: []
+          selector:
+            action:
+        group_4_dial_left:
+          name: Group 4 - dial left
+          default: []
+          selector:
+            action:
+        group_4_dial_right:
+          name: Group 4 - dial right
+          default: []
+          selector:
+            action:
+    group_0_section:
+      name: Group 0 (unselected)
+      icon: mdi:numeric-0-circle-outline
+      collapsed: true
+      input:
+        group_0_dial_left:
+          name: Group 0 - dial left
+          default: []
+          selector:
+            action:
+        group_0_dial_right:
+          name: Group 0 - dial right
+          default: []
+          selector:
+            action:
+        group_0_on_timeout:
+          name: When selection times out
+          description: Optional feedback when the selection falls back to group 0.
+          default: []
+          selector:
+            action:
+
+mode: parallel
+max: 20
+max_exceeded: silent
+
+variables:
+  group_helper: !input group_helper
+  selection_timer: !input selection_timer
+  press_memory: !input press_memory
+  multi_press_window: !input multi_press_window
+  extend_on_dial: !input extend_on_dial
+  pct_step: !input dial_percent_step
+  pct_slow: !input dial_percent_slow
+  pct_fast: !input dial_percent_fast
+  max_presses:
+    - !input button_1_max_presses
+    - !input button_2_max_presses
+    - !input button_3_max_presses
+    - !input button_4_max_presses
+
+triggers:
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ 'release' if (value_json.action | default('')) is match('^button_[1-4]_press_release$') else 'none' }}"
+    payload: release
+    id: release
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ 'hold' if (value_json.action | default('')) is match('^button_[1-4]_hold$') else 'none' }}"
+    payload: hold
+    id: hold
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ 'hold_release' if (value_json.action | default('')) is match('^button_[1-4]_hold_release$') else 'none' }}"
+    payload: hold_release
+    id: hold_release
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ 'dial' if (value_json.action | default('')) is match('^dial_rotate_(left|right)_(step|slow|fast)$') else 'none' }}"
+    payload: dial
+    id: dial
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: !input selection_timer
+    id: timeout
+  - trigger: homeassistant
+    event: start
+    id: ha_start
+
+actions:
+  - choose:
+      # ---------- Short presses: count 1/2/3 presses ----------
+      - conditions: "{{ trigger.id == 'release' }}"
+        sequence:
+          - variables:
+              button: "{{ trigger.payload_json.action[7] | int }}"
+              max_n: "{{ max_presses[button - 1] | int(1) }}"
+              now_ts: "{{ now().timestamp() }}"
+              mem: >-
+                {%- set p = (states(press_memory) ~ '||').split('|') -%}
+                {{ {'b': p[0] | int(0), 'c': p[1] | int(0), 't': p[2] | float(0)} }}
+              count: >-
+                {{ (mem.c | int(0)) + 1 if (mem.b | int(0)) == button
+                   and (now_ts - (mem.t | float(0))) <= (multi_press_window | int) / 1000 else 1 }}
+              final: "{{ count >= max_n }}"
+          # Remember this press (c=0 after the last allowed press, so the next press starts over)
+          - action: input_text.set_value
+            target:
+              entity_id: "{{ press_memory }}"
+            data:
+              value: "{{ button }}|{{ 0 if final else count }}|{{ now_ts }}"
+          # Wait for a possible next press, unless this was the highest press count
+          - delay:
+              milliseconds: "{{ 0 if final else multi_press_window | int }}"
+          # Run only if no newer press of the same button came in meanwhile
+          - if:
+              - condition: template
+                value_template: >-
+                  {%- set p = (states(press_memory) ~ '||').split('|') -%}
+                  {{ (p[0] | int(0)) != button or ((p[2] | float(0)) - now_ts) | abs < 0.001 }}
+            then:
+              - choose:
+                  - conditions: "{{ button == 1 and count == 1 }}"
+                    sequence: !input button_1_single
+                  - conditions: "{{ button == 1 and count == 2 }}"
+                    sequence: !input button_1_double
+                  - conditions: "{{ button == 1 and count == 3 }}"
+                    sequence: !input button_1_triple
+                  - conditions: "{{ button == 2 and count == 1 }}"
+                    sequence: !input button_2_single
+                  - conditions: "{{ button == 2 and count == 2 }}"
+                    sequence: !input button_2_double
+                  - conditions: "{{ button == 2 and count == 3 }}"
+                    sequence: !input button_2_triple
+                  - conditions: "{{ button == 3 and count == 1 }}"
+                    sequence: !input button_3_single
+                  - conditions: "{{ button == 3 and count == 2 }}"
+                    sequence: !input button_3_double
+                  - conditions: "{{ button == 3 and count == 3 }}"
+                    sequence: !input button_3_triple
+                  - conditions: "{{ button == 4 and count == 1 }}"
+                    sequence: !input button_4_single
+                  - conditions: "{{ button == 4 and count == 2 }}"
+                    sequence: !input button_4_double
+                  - conditions: "{{ button == 4 and count == 3 }}"
+                    sequence: !input button_4_triple
+
+      # ---------- Hold: select dial group ----------
+      - conditions: "{{ trigger.id == 'hold' }}"
+        sequence:
+          - variables:
+              button: "{{ trigger.payload_json.action[7] | int }}"
+              previous: "{{ states(group_helper) | int(0) if is_state(selection_timer, 'active') else 0 }}"
+              now_ts: "{{ now().timestamp() }}"
+              # Same physical hold if the marker "h<button>" is still there (cleared on hold release)
+              repeat: >-
+                {%- set p = (states(press_memory) ~ '||').split('|') -%}
+                {{ p[0] == 'h' ~ button and (now_ts - (p[2] | float(0))) < 5 }}
+          - action: input_text.set_value
+            target:
+              entity_id: "{{ press_memory }}"
+            data:
+              value: "h{{ button }}|0|{{ now_ts }}"
+          - action: input_number.set_value
+            target:
+              entity_id: "{{ group_helper }}"
+            data:
+              value: "{{ button }}"
+          - action: timer.start
+            target:
+              entity_id: "{{ selection_timer }}"
+            data:
+              duration: !input selection_timeout
+          # Feedback only when the group changes (hold events can repeat while the button is held)
+          - if: "{{ previous != button }}"
+            then:
+              - choose:
+                  - conditions: "{{ button == 1 }}"
+                    sequence: !input group_1_selected
+                  - conditions: "{{ button == 2 }}"
+                    sequence: !input group_2_selected
+                  - conditions: "{{ button == 3 }}"
+                    sequence: !input group_3_selected
+                  - conditions: "{{ button == 4 }}"
+                    sequence: !input group_4_selected
+          # Hold action: once per physical hold
+          - if: "{{ not repeat }}"
+            then:
+              - choose:
+                  - conditions: "{{ button == 1 }}"
+                    sequence: !input button_1_hold
+                  - conditions: "{{ button == 2 }}"
+                    sequence: !input button_2_hold
+                  - conditions: "{{ button == 3 }}"
+                    sequence: !input button_3_hold
+                  - conditions: "{{ button == 4 }}"
+                    sequence: !input button_4_hold
+
+      # ---------- Hold release: clear the hold marker ----------
+      - conditions: "{{ trigger.id == 'hold_release' }}"
+        sequence:
+          - if: "{{ states(press_memory).startswith('h' ~ trigger.payload_json.action[7] ~ '|') }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: "{{ press_memory }}"
+                data:
+                  value: "0|0|0"
+
+      # ---------- Dial: act on the selected group ----------
+      - conditions: "{{ trigger.id == 'dial' }}"
+        sequence:
+          - variables:
+              act: "{{ trigger.payload_json.action }}"
+              dial_direction: "{{ 'left' if '_left_' in act else 'right' }}"
+              dial_speed: "{{ act.split('_')[-1] }}"
+              dial_step_size: "{{ trigger.payload_json.action_step_size | default(0) | int(0) }}"
+              dial_percent: "{{ {'step': pct_step, 'slow': pct_slow, 'fast': pct_fast}[dial_speed] | int }}"
+              dial_delta: "{{ dial_percent if dial_direction == 'right' else 0 - dial_percent }}"
+              group: "{{ states(group_helper) | int(0) if is_state(selection_timer, 'active') else 0 }}"
+          - if: "{{ extend_on_dial and group != 0 }}"
+            then:
+              - action: timer.start
+                target:
+                  entity_id: "{{ selection_timer }}"
+                data:
+                  duration: !input selection_timeout
+          - choose:
+              - conditions: "{{ group == 0 and dial_direction == 'left' }}"
+                sequence: !input group_0_dial_left
+              - conditions: "{{ group == 0 and dial_direction == 'right' }}"
+                sequence: !input group_0_dial_right
+              - conditions: "{{ group == 1 and dial_direction == 'left' }}"
+                sequence: !input group_1_dial_left
+              - conditions: "{{ group == 1 and dial_direction == 'right' }}"
+                sequence: !input group_1_dial_right
+              - conditions: "{{ group == 2 and dial_direction == 'left' }}"
+                sequence: !input group_2_dial_left
+              - conditions: "{{ group == 2 and dial_direction == 'right' }}"
+                sequence: !input group_2_dial_right
+              - conditions: "{{ group == 3 and dial_direction == 'left' }}"
+                sequence: !input group_3_dial_left
+              - conditions: "{{ group == 3 and dial_direction == 'right' }}"
+                sequence: !input group_3_dial_right
+              - conditions: "{{ group == 4 and dial_direction == 'left' }}"
+                sequence: !input group_4_dial_left
+              - conditions: "{{ group == 4 and dial_direction == 'right' }}"
+                sequence: !input group_4_dial_right
+
+      # ---------- Timeout: back to group 0 ----------
+      - conditions: "{{ trigger.id == 'timeout' }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: "{{ group_helper }}"
+            data:
+              value: 0
+          - choose:
+              - conditions: "{{ true }}"
+                sequence: !input group_0_on_timeout
+
+      # ---------- HA restart: clear a stale selection ----------
+      - conditions: "{{ trigger.id == 'ha_start' and not is_state(selection_timer, 'active') }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: "{{ group_helper }}"
+            data:
+              value: 0

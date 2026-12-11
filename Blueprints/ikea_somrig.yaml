@@ -1,0 +1,338 @@
+blueprint:
+  name: IKEA SOMRIG shortcut button (Z2M)
+  description: >-
+    ## IKEA SOMRIG shortcut button (E2213) via Zigbee2MQTT
+
+
+    Two buttons (1 = one dot, 2 = two dots). Per button:
+
+    - **Initial press**: instant, on every press-down (also before a double press or hold)
+
+    - **Single press** and **double press** (the remote detects double presses itself)
+
+    - **Hold**: runs once when the hold starts
+
+    - **While held**: repeats every *repeat interval* until released
+
+    - **Hold release**: runs when the button is released after a hold
+
+    - **Hold dimming (optional)**: enter a Z2M light or group name and the hold dims it
+    smoothly (Z2M `brightness_move`) until you release
+
+
+    Listens on the MQTT topic, so re-pairing the remote doesn't break it.
+    Mode is parallel: no events are dropped while a button is held.
+
+
+    Needs Home Assistant 2024.10 or newer.
+
+
+    **Version:** 1.0 (2026-12-11)
+  source_url: https://github.com/mrfunkdk/HomeAssistantPub/blob/main/Blueprints/ikea_somrig.yaml
+  domain: automation
+  input:
+    setup_section:
+      name: Device
+      icon: mdi:cog
+      input:
+        mqtt_topic:
+          name: MQTT topic
+          description: Z2M topic of the remote, e.g. "zigbee2mqtt/Kontakt_Somrig_Stue"
+          selector:
+            text:
+    button_1_section:
+      name: Button 1 (one dot)
+      icon: mdi:numeric-1-circle-outline
+      collapsed: true
+      input:
+        button_1_initial_press:
+          name: Button 1 - initial press (instant)
+          description: Runs at once on every press-down, also before a double press or hold. Leave empty if you use single/double/hold.
+          default: []
+          selector:
+            action:
+        button_1_single_press:
+          name: Button 1 - single press
+          default: []
+          selector:
+            action:
+        button_1_double_press:
+          name: Button 1 - double press
+          default: []
+          selector:
+            action:
+        button_1_hold:
+          name: Button 1 - hold
+          description: Runs once when the hold starts.
+          default: []
+          selector:
+            action:
+        button_1_hold_repeat:
+          name: Button 1 - while held (repeat)
+          description: Runs at the start of the hold and then every repeat interval until release (e.g. volume up/down).
+          default: []
+          selector:
+            action:
+        button_1_hold_release:
+          name: Button 1 - hold release
+          description: Runs when the button is released after a hold.
+          default: []
+          selector:
+            action:
+        button_1_dim_target:
+          name: Button 1 - hold dims this Z2M light/group (optional)
+          description: Z2M friendly name, e.g. "Lys_Spisebord_Gruppe". Leave empty to not dim.
+          default: ""
+          selector:
+            text:
+        button_1_dim_direction:
+          name: Button 1 - dim direction
+          default: "up"
+          selector:
+            select:
+              options:
+                - label: Up (brighter)
+                  value: up
+                - label: Down (dimmer)
+                  value: down
+    button_2_section:
+      name: Button 2 (two dots)
+      icon: mdi:numeric-2-circle-outline
+      collapsed: true
+      input:
+        button_2_initial_press:
+          name: Button 2 - initial press (instant)
+          description: Runs at once on every press-down, also before a double press or hold. Leave empty if you use single/double/hold.
+          default: []
+          selector:
+            action:
+        button_2_single_press:
+          name: Button 2 - single press
+          default: []
+          selector:
+            action:
+        button_2_double_press:
+          name: Button 2 - double press
+          default: []
+          selector:
+            action:
+        button_2_hold:
+          name: Button 2 - hold
+          description: Runs once when the hold starts.
+          default: []
+          selector:
+            action:
+        button_2_hold_repeat:
+          name: Button 2 - while held (repeat)
+          description: Runs at the start of the hold and then every repeat interval until release (e.g. volume up/down).
+          default: []
+          selector:
+            action:
+        button_2_hold_release:
+          name: Button 2 - hold release
+          description: Runs when the button is released after a hold.
+          default: []
+          selector:
+            action:
+        button_2_dim_target:
+          name: Button 2 - hold dims this Z2M light/group (optional)
+          description: Z2M friendly name, e.g. "Lys_Spisebord_Gruppe". Leave empty to not dim.
+          default: ""
+          selector:
+            text:
+        button_2_dim_direction:
+          name: Button 2 - dim direction
+          default: "down"
+          selector:
+            select:
+              options:
+                - label: Up (brighter)
+                  value: up
+                - label: Down (dimmer)
+                  value: down
+    settings_section:
+      name: Hold settings
+      icon: mdi:timer-cog-outline
+      collapsed: true
+      input:
+        dim_rate:
+          name: Dim speed
+          description: Brightness change per second (0-254 scale) while holding.
+          default: 60
+          selector:
+            number:
+              min: 10
+              max: 254
+              step: 1
+              mode: slider
+        dim_onoff:
+          name: Dimming turns the light on/off
+          description: On = dimming up turns the light on from off, and dimming down turns it off at the bottom. Off = dimming stops at minimum and doesn't turn on an off light.
+          default: true
+          selector:
+            boolean:
+        repeat_interval:
+          name: Repeat interval
+          description: Time between "while held" repeats.
+          default: 300
+          selector:
+            number:
+              min: 100
+              max: 2000
+              step: 50
+              unit_of_measurement: ms
+              mode: slider
+        max_hold_time:
+          name: Max hold time
+          description: Safety stop for "while held" repeats, in case the release message is lost.
+          default: 30
+          selector:
+            number:
+              min: 5
+              max: 120
+              step: 5
+              unit_of_measurement: s
+              mode: slider
+
+mode: parallel
+max: 10
+max_exceeded: silent
+
+variables:
+  mqtt_topic: !input mqtt_topic
+  dim_targets:
+    - !input button_1_dim_target
+    - !input button_2_dim_target
+  dim_directions:
+    - !input button_1_dim_direction
+    - !input button_2_dim_direction
+  dim_rate: !input dim_rate
+  dim_onoff: !input dim_onoff
+  repeat_interval: !input repeat_interval
+  max_hold_time: !input max_hold_time
+
+# One trigger per event type; "1_short_release"[2:] == "short_release". The button number is action[0].
+triggers:
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ (value_json.action | default(''))[2:] if (value_json.action | default('')) is match('^[12]_') else 'none' }}"
+    payload: initial_press
+    id: initial_press
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ (value_json.action | default(''))[2:] if (value_json.action | default('')) is match('^[12]_') else 'none' }}"
+    payload: short_release
+    id: short_release
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ (value_json.action | default(''))[2:] if (value_json.action | default('')) is match('^[12]_') else 'none' }}"
+    payload: double_press
+    id: double_press
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ (value_json.action | default(''))[2:] if (value_json.action | default('')) is match('^[12]_') else 'none' }}"
+    payload: long_press
+    id: long_press
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ (value_json.action | default(''))[2:] if (value_json.action | default('')) is match('^[12]_') else 'none' }}"
+    payload: long_release
+    id: long_release
+
+actions:
+  - variables:
+      button: "{{ trigger.payload_json.action[0] | int }}"
+      base_topic: "{{ mqtt_topic.split('/')[0] }}"
+      dim_target: "{{ dim_targets[button - 1] | trim }}"
+      dim_direction: "{{ dim_directions[button - 1] }}"
+  - choose:
+      - conditions: "{{ trigger.id == 'initial_press' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button == 1 }}"
+                sequence: !input button_1_initial_press
+              - conditions: "{{ button == 2 }}"
+                sequence: !input button_2_initial_press
+      - conditions: "{{ trigger.id == 'short_release' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button == 1 }}"
+                sequence: !input button_1_single_press
+              - conditions: "{{ button == 2 }}"
+                sequence: !input button_2_single_press
+      - conditions: "{{ trigger.id == 'double_press' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button == 1 }}"
+                sequence: !input button_1_double_press
+              - conditions: "{{ button == 2 }}"
+                sequence: !input button_2_double_press
+      # ---------- Hold start ----------
+      - conditions: "{{ trigger.id == 'long_press' }}"
+        sequence:
+          - if: "{{ dim_target != '' }}"
+            then:
+              - action: mqtt.publish
+                data:
+                  topic: "{{ base_topic }}/{{ dim_target }}/set"
+                  payload: >-
+                    {"{{ 'brightness_move_onoff' if dim_onoff else 'brightness_move' }}": {{ dim_rate | int if dim_direction == 'up' else 0 - (dim_rate | int) }}}
+          - choose:
+              - conditions: "{{ button == 1 }}"
+                sequence: !input button_1_hold
+              - conditions: "{{ button == 2 }}"
+                sequence: !input button_2_hold
+          # While held: repeat until release of this button, a new press of it, or max hold time
+          - variables:
+              hold_start: "{{ now().timestamp() }}"
+          - repeat:
+              sequence:
+                - choose:
+                    - conditions: "{{ button == 1 }}"
+                      sequence: !input button_1_hold_repeat
+                    - conditions: "{{ button == 2 }}"
+                      sequence: !input button_2_hold_repeat
+                - wait_for_trigger:
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{{ value_json.action | default('') }}"
+                      payload: 1_long_release
+                      id: stop_1
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{{ value_json.action | default('') }}"
+                      payload: 2_long_release
+                      id: stop_2
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{{ value_json.action | default('') }}"
+                      payload: 1_initial_press
+                      id: stop_1
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{{ value_json.action | default('') }}"
+                      payload: 2_initial_press
+                      id: stop_2
+                  timeout:
+                    milliseconds: "{{ repeat_interval | int }}"
+                  continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: >-
+                    {{ (wait.trigger is not none and wait.trigger.id == 'stop_' ~ button)
+                       or (now().timestamp() - hold_start) > (max_hold_time | int) }}
+
+      # ---------- Hold release ----------
+      - conditions: "{{ trigger.id == 'long_release' }}"
+        sequence:
+          - if: "{{ dim_target != '' }}"
+            then:
+              - action: mqtt.publish
+                data:
+                  topic: "{{ base_topic }}/{{ dim_target }}/set"
+                  payload: '{"brightness_move": "stop"}'
+          - choose:
+              - conditions: "{{ button == 1 }}"
+                sequence: !input button_1_hold_release
+              - conditions: "{{ button == 2 }}"
+                sequence: !input button_2_hold_release

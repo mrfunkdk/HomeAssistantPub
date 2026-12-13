@@ -4,14 +4,14 @@ blueprint:
     ## IKEA STYRBAR remote (E2001/E2002) via Zigbee2MQTT
 
 
-    **Top / bottom button:** press, hold (once), while held (repeat), hold release.
+    **All four buttons:** 1, 2 or 3 presses, hold (once), while held (repeat), hold release.
     Optional built-in hold dimming of a Z2M light/group (top = up, bottom = down).
-    The remote cannot double press these two buttons (firmware debounce).
 
 
-    **Left / right arrow:** 1, 2 or 3 presses, hold, while held (repeat), hold release.
     Double/triple press needs the optional press memory helper (a Text helper with default settings);
-    without it the arrows react instantly to single presses.
+    without it every button reacts instantly to single presses.
+    The remote's firmware drops a top/bottom press that follows too quickly, so top/bottom
+    use their own, longer multi-press window: press a little slower there.
 
 
     Listens on the MQTT topic, so re-pairing the remote doesn't break it.
@@ -21,7 +21,7 @@ blueprint:
     Needs Home Assistant 2024.10 or newer.
 
 
-    **Version:** 1.0 (2026-12-13)
+    **Version:** 1.1 (2026-12-13)
   source_url: https://github.com/mrfunkdk/HomeAssistantPub/blob/main/Blueprints/ikea_styrbar.yaml
   domain: automation
   input:
@@ -36,7 +36,7 @@ blueprint:
             text:
         press_memory:
           name: Press memory helper (optional)
-          description: Text helper (default settings) used to count arrow double/triple presses. Leave empty for single presses only.
+          description: Text helper (default settings) used to count double/triple presses. Leave empty for single presses only.
           default: ""
           selector:
             entity:
@@ -47,8 +47,31 @@ blueprint:
       icon: mdi:chevron-up-circle-outline
       collapsed: true
       input:
+        top_max_presses:
+          name: Top button (on) - highest press count
+          description: Up to 2 or 3 presses needs the press memory helper. "1 press only" reacts instantly. Top/bottom use the slower top/bottom multi-press window.
+          default: "1"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
         top_single:
-          name: Top button (on) - press
+          name: Top button (on) - 1 press
+          default: []
+          selector:
+            action:
+        top_double:
+          name: Top button (on) - 2 presses
+          default: []
+          selector:
+            action:
+        top_triple:
+          name: Top button (on) - 3 presses
           default: []
           selector:
             action:
@@ -75,8 +98,31 @@ blueprint:
       icon: mdi:chevron-down-circle-outline
       collapsed: true
       input:
+        bottom_max_presses:
+          name: Bottom button (off) - highest press count
+          description: Up to 2 or 3 presses needs the press memory helper. "1 press only" reacts instantly. Top/bottom use the slower top/bottom multi-press window.
+          default: "1"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
         bottom_single:
-          name: Bottom button (off) - press
+          name: Bottom button (off) - 1 press
+          default: []
+          selector:
+            action:
+        bottom_double:
+          name: Bottom button (off) - 2 presses
+          default: []
+          selector:
+            action:
+        bottom_triple:
+          name: Bottom button (off) - 3 presses
           default: []
           selector:
             action:
@@ -233,13 +279,24 @@ blueprint:
       collapsed: true
       input:
         multi_press_window:
-          name: Multi-press window
+          name: Multi-press window - arrows
           description: Max time between arrow presses to count as double/triple press.
           default: 400
           selector:
             number:
               min: 200
               max: 1000
+              step: 50
+              unit_of_measurement: ms
+              mode: slider
+        updown_multi_press_window:
+          name: Multi-press window - top/bottom
+          description: Max time between top/bottom presses. Longer than for the arrows, because the remote drops a top/bottom press that follows too quickly.
+          default: 800
+          selector:
+            number:
+              min: 300
+              max: 1500
               step: 50
               unit_of_measurement: ms
               mode: slider
@@ -274,12 +331,15 @@ variables:
   mqtt_topic: !input mqtt_topic
   press_memory: !input press_memory
   multi_press_window: !input multi_press_window
+  updown_multi_press_window: !input updown_multi_press_window
   dim_target_raw: !input dim_target
   dim_rate: !input dim_rate
   dim_onoff: !input dim_onoff
   repeat_interval: !input repeat_interval
   max_hold_time: !input max_hold_time
   max_presses:
+    top: !input top_max_presses
+    bottom: !input bottom_max_presses
     left: !input left_max_presses
     right: !input right_max_presses
 
@@ -310,28 +370,20 @@ actions:
       base_topic: "{{ mqtt_topic.split('/')[0] }}"
       dim_target: "{{ dim_target_raw | trim }}"
   - choose:
-      # ---------- Top / bottom press ----------
-      - conditions: "{{ trigger.id == 'press' }}"
-        sequence:
-          - choose:
-              - conditions: "{{ button == 'top' }}"
-                sequence: !input top_single
-              - conditions: "{{ button == 'bottom' }}"
-                sequence: !input bottom_single
-
-      # ---------- Arrow clicks: count 1/2/3 presses ----------
-      - conditions: "{{ trigger.id == 'click' }}"
+      # ---------- Presses (top/bottom) and clicks (arrows): count 1/2/3 presses ----------
+      - conditions: "{{ trigger.id in ['press', 'click'] }}"
         sequence:
           - variables:
               has_memory: "{{ press_memory not in ['', none] }}"
               max_n: "{{ (max_presses[button] | int(1)) if has_memory else 1 }}"
+              window_ms: "{{ (updown_multi_press_window if button in ['top', 'bottom'] else multi_press_window) | int }}"
               now_ts: "{{ now().timestamp() }}"
               mem: >-
                 {%- set p = ((states(press_memory) if has_memory else '') ~ '||').split('|') -%}
                 {{ {'b': p[0], 'c': p[1] | int(0), 't': p[2] | float(0)} }}
               count: >-
                 {{ mem.c + 1 if mem.b == button
-                   and (now_ts - mem.t) <= (multi_press_window | int) / 1000 else 1 }}
+                   and (now_ts - mem.t) <= window_ms / 1000 else 1 }}
               final: "{{ count >= max_n }}"
           - if: "{{ has_memory and max_n > 1 }}"
             then:
@@ -343,8 +395,8 @@ actions:
                   value: "{{ button }}|{{ 0 if final else count }}|{{ now_ts }}"
               # Wait for a possible next press, unless this was the highest press count
               - delay:
-                  milliseconds: "{{ 0 if final else multi_press_window | int }}"
-          # Run only if no newer press of the same arrow came in meanwhile
+                  milliseconds: "{{ 0 if final else window_ms }}"
+          # Run only if no newer press of the same button came in meanwhile
           - if:
               - condition: template
                 value_template: >-
@@ -352,6 +404,18 @@ actions:
                   {{ max_n == 1 or p[0] != button or ((p[2] | float(0)) - now_ts) | abs < 0.001 }}
             then:
               - choose:
+                  - conditions: "{{ button == 'top' and count == 1 }}"
+                    sequence: !input top_single
+                  - conditions: "{{ button == 'top' and count == 2 }}"
+                    sequence: !input top_double
+                  - conditions: "{{ button == 'top' and count == 3 }}"
+                    sequence: !input top_triple
+                  - conditions: "{{ button == 'bottom' and count == 1 }}"
+                    sequence: !input bottom_single
+                  - conditions: "{{ button == 'bottom' and count == 2 }}"
+                    sequence: !input bottom_double
+                  - conditions: "{{ button == 'bottom' and count == 3 }}"
+                    sequence: !input bottom_triple
                   - conditions: "{{ button == 'left' and count == 1 }}"
                     sequence: !input left_single
                   - conditions: "{{ button == 'left' and count == 2 }}"

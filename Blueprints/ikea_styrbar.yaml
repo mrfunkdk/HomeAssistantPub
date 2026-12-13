@@ -1,0 +1,442 @@
+blueprint:
+  name: IKEA STYRBAR remote (Z2M)
+  description: >-
+    ## IKEA STYRBAR remote (E2001/E2002) via Zigbee2MQTT
+
+
+    **Top / bottom button:** press, hold (once), while held (repeat), hold release.
+    Optional built-in hold dimming of a Z2M light/group (top = up, bottom = down).
+    The remote cannot double press these two buttons (firmware debounce).
+
+
+    **Left / right arrow:** 1, 2 or 3 presses, hold, while held (repeat), hold release.
+    Double/triple press needs the optional press memory helper (a Text helper with default settings);
+    without it the arrows react instantly to single presses.
+
+
+    Listens on the MQTT topic, so re-pairing the remote doesn't break it.
+    Mode is parallel: no events are dropped while a button is held.
+
+
+    Needs Home Assistant 2024.10 or newer.
+
+
+    **Version:** 1.0 (2026-12-13)
+  source_url: https://github.com/mrfunkdk/HomeAssistantPub/blob/main/Blueprints/ikea_styrbar.yaml
+  domain: automation
+  input:
+    setup_section:
+      name: Device and helper
+      icon: mdi:cog
+      input:
+        mqtt_topic:
+          name: MQTT topic
+          description: Z2M topic of the remote, e.g. "zigbee2mqtt/Kontakt_Styrbar_Stue"
+          selector:
+            text:
+        press_memory:
+          name: Press memory helper (optional)
+          description: Text helper (default settings) used to count arrow double/triple presses. Leave empty for single presses only.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: input_text
+    top_section:
+      name: Top button (on)
+      icon: mdi:chevron-up-circle-outline
+      collapsed: true
+      input:
+        top_single:
+          name: Top button (on) - press
+          default: []
+          selector:
+            action:
+        top_hold:
+          name: Top button (on) - hold
+          description: Runs once when the hold starts.
+          default: []
+          selector:
+            action:
+        top_hold_repeat:
+          name: Top button (on) - while held (repeat)
+          description: Runs at the start of the hold and then every repeat interval until release.
+          default: []
+          selector:
+            action:
+        top_hold_release:
+          name: Top button (on) - hold release
+          description: Runs when the button is released after a hold.
+          default: []
+          selector:
+            action:
+    bottom_section:
+      name: Bottom button (off)
+      icon: mdi:chevron-down-circle-outline
+      collapsed: true
+      input:
+        bottom_single:
+          name: Bottom button (off) - press
+          default: []
+          selector:
+            action:
+        bottom_hold:
+          name: Bottom button (off) - hold
+          description: Runs once when the hold starts.
+          default: []
+          selector:
+            action:
+        bottom_hold_repeat:
+          name: Bottom button (off) - while held (repeat)
+          description: Runs at the start of the hold and then every repeat interval until release.
+          default: []
+          selector:
+            action:
+        bottom_hold_release:
+          name: Bottom button (off) - hold release
+          description: Runs when the button is released after a hold.
+          default: []
+          selector:
+            action:
+    left_section:
+      name: Left arrow
+      icon: mdi:chevron-left-circle-outline
+      collapsed: true
+      input:
+        left_max_presses:
+          name: Left arrow - highest press count
+          description: Up to 2 or 3 presses needs the press memory helper. "1 press only" reacts instantly.
+          default: "1"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
+        left_single:
+          name: Left arrow - 1 press
+          default: []
+          selector:
+            action:
+        left_double:
+          name: Left arrow - 2 presses
+          default: []
+          selector:
+            action:
+        left_triple:
+          name: Left arrow - 3 presses
+          default: []
+          selector:
+            action:
+        left_hold:
+          name: Left arrow - hold
+          description: Runs once when the hold starts.
+          default: []
+          selector:
+            action:
+        left_hold_repeat:
+          name: Left arrow - while held (repeat)
+          description: Runs at the start of the hold and then every repeat interval until release.
+          default: []
+          selector:
+            action:
+        left_hold_release:
+          name: Left arrow - hold release
+          description: Runs when the button is released after a hold.
+          default: []
+          selector:
+            action:
+    right_section:
+      name: Right arrow
+      icon: mdi:chevron-right-circle-outline
+      collapsed: true
+      input:
+        right_max_presses:
+          name: Right arrow - highest press count
+          description: Up to 2 or 3 presses needs the press memory helper. "1 press only" reacts instantly.
+          default: "1"
+          selector:
+            select:
+              options:
+                - label: 1 press only (instant)
+                  value: "1"
+                - label: Up to 2 presses
+                  value: "2"
+                - label: Up to 3 presses
+                  value: "3"
+        right_single:
+          name: Right arrow - 1 press
+          default: []
+          selector:
+            action:
+        right_double:
+          name: Right arrow - 2 presses
+          default: []
+          selector:
+            action:
+        right_triple:
+          name: Right arrow - 3 presses
+          default: []
+          selector:
+            action:
+        right_hold:
+          name: Right arrow - hold
+          description: Runs once when the hold starts.
+          default: []
+          selector:
+            action:
+        right_hold_repeat:
+          name: Right arrow - while held (repeat)
+          description: Runs at the start of the hold and then every repeat interval until release.
+          default: []
+          selector:
+            action:
+        right_hold_release:
+          name: Right arrow - hold release
+          description: Runs when the button is released after a hold.
+          default: []
+          selector:
+            action:
+    dim_section:
+      name: Hold dimming (top/bottom)
+      icon: mdi:brightness-6
+      collapsed: true
+      input:
+        dim_target:
+          name: Z2M light/group to dim (optional)
+          description: Z2M friendly name, e.g. "Lys_Spisebord_Gruppe". Hold top = brighter, hold bottom = dimmer. Leave empty to not dim.
+          default: ""
+          selector:
+            text:
+        dim_rate:
+          name: Dim speed
+          description: Brightness change per second (0-254 scale) while holding.
+          default: 60
+          selector:
+            number:
+              min: 10
+              max: 254
+              step: 1
+              mode: slider
+        dim_onoff:
+          name: Dimming turns the light on/off
+          description: On = dimming up turns the light on from off, and dimming down turns it off at the bottom. Off = dimming stops at minimum and doesn't turn on an off light.
+          default: true
+          selector:
+            boolean:
+    timing_section:
+      name: Timing
+      icon: mdi:timer-cog-outline
+      collapsed: true
+      input:
+        multi_press_window:
+          name: Multi-press window
+          description: Max time between arrow presses to count as double/triple press.
+          default: 400
+          selector:
+            number:
+              min: 200
+              max: 1000
+              step: 50
+              unit_of_measurement: ms
+              mode: slider
+        repeat_interval:
+          name: Repeat interval
+          description: Time between "while held" repeats.
+          default: 300
+          selector:
+            number:
+              min: 100
+              max: 2000
+              step: 50
+              unit_of_measurement: ms
+              mode: slider
+        max_hold_time:
+          name: Max hold time
+          description: Safety stop for a hold, in case the release message is lost.
+          default: 30
+          selector:
+            number:
+              min: 5
+              max: 120
+              step: 5
+              unit_of_measurement: s
+              mode: slider
+
+mode: parallel
+max: 10
+max_exceeded: silent
+
+variables:
+  mqtt_topic: !input mqtt_topic
+  press_memory: !input press_memory
+  multi_press_window: !input multi_press_window
+  dim_target_raw: !input dim_target
+  dim_rate: !input dim_rate
+  dim_onoff: !input dim_onoff
+  repeat_interval: !input repeat_interval
+  max_hold_time: !input max_hold_time
+  max_presses:
+    left: !input left_max_presses
+    right: !input right_max_presses
+
+triggers:
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ 'press' if (value_json.action | default('')) in ['on', 'off'] else 'none' }}"
+    payload: press
+    id: press
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: "{{ 'click' if (value_json.action | default('')) is match('^arrow_(left|right)_click$') else 'none' }}"
+    payload: click
+    id: click
+  - trigger: mqtt
+    topic: !input mqtt_topic
+    value_template: >-
+      {%- set a = value_json.action | default('') -%}
+      {{ 'hold' if a in ['brightness_move_up', 'brightness_move_down'] or a is match('^arrow_(left|right)_hold$') else 'none' }}
+    payload: hold
+    id: hold
+
+actions:
+  - variables:
+      act: "{{ trigger.payload_json.action }}"
+      button: >-
+        {{ {'on': 'top', 'off': 'bottom', 'brightness_move_up': 'top', 'brightness_move_down': 'bottom'}.get(act, act.split('_')[1]) }}
+      base_topic: "{{ mqtt_topic.split('/')[0] }}"
+      dim_target: "{{ dim_target_raw | trim }}"
+  - choose:
+      # ---------- Top / bottom press ----------
+      - conditions: "{{ trigger.id == 'press' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button == 'top' }}"
+                sequence: !input top_single
+              - conditions: "{{ button == 'bottom' }}"
+                sequence: !input bottom_single
+
+      # ---------- Arrow clicks: count 1/2/3 presses ----------
+      - conditions: "{{ trigger.id == 'click' }}"
+        sequence:
+          - variables:
+              has_memory: "{{ press_memory not in ['', none] }}"
+              max_n: "{{ (max_presses[button] | int(1)) if has_memory else 1 }}"
+              now_ts: "{{ now().timestamp() }}"
+              mem: >-
+                {%- set p = ((states(press_memory) if has_memory else '') ~ '||').split('|') -%}
+                {{ {'b': p[0], 'c': p[1] | int(0), 't': p[2] | float(0)} }}
+              count: >-
+                {{ mem.c + 1 if mem.b == button
+                   and (now_ts - mem.t) <= (multi_press_window | int) / 1000 else 1 }}
+              final: "{{ count >= max_n }}"
+          - if: "{{ has_memory and max_n > 1 }}"
+            then:
+              # Remember this press (c=0 after the last allowed press, so the next press starts over)
+              - action: input_text.set_value
+                target:
+                  entity_id: "{{ press_memory }}"
+                data:
+                  value: "{{ button }}|{{ 0 if final else count }}|{{ now_ts }}"
+              # Wait for a possible next press, unless this was the highest press count
+              - delay:
+                  milliseconds: "{{ 0 if final else multi_press_window | int }}"
+          # Run only if no newer press of the same arrow came in meanwhile
+          - if:
+              - condition: template
+                value_template: >-
+                  {%- set p = ((states(press_memory) if has_memory else '') ~ '||').split('|') -%}
+                  {{ max_n == 1 or p[0] != button or ((p[2] | float(0)) - now_ts) | abs < 0.001 }}
+            then:
+              - choose:
+                  - conditions: "{{ button == 'left' and count == 1 }}"
+                    sequence: !input left_single
+                  - conditions: "{{ button == 'left' and count == 2 }}"
+                    sequence: !input left_double
+                  - conditions: "{{ button == 'left' and count == 3 }}"
+                    sequence: !input left_triple
+                  - conditions: "{{ button == 'right' and count == 1 }}"
+                    sequence: !input right_single
+                  - conditions: "{{ button == 'right' and count == 2 }}"
+                    sequence: !input right_double
+                  - conditions: "{{ button == 'right' and count == 3 }}"
+                    sequence: !input right_triple
+
+      # ---------- Hold (all buttons): start, repeat, release ----------
+      - conditions: "{{ trigger.id == 'hold' }}"
+        sequence:
+          - variables:
+              # top/bottom share one release event (brightness_stop)
+              stop_group: "{{ 'updown' if button in ['top', 'bottom'] else button }}"
+              dims: "{{ dim_target != '' and button in ['top', 'bottom'] }}"
+              hold_start: "{{ now().timestamp() }}"
+          - if: "{{ dims }}"
+            then:
+              - action: mqtt.publish
+                data:
+                  topic: "{{ base_topic }}/{{ dim_target }}/set"
+                  payload: >-
+                    {"{{ 'brightness_move_onoff' if dim_onoff else 'brightness_move' }}": {{ dim_rate | int if button == 'top' else 0 - (dim_rate | int) }}}
+          - choose:
+              - conditions: "{{ button == 'top' }}"
+                sequence: !input top_hold
+              - conditions: "{{ button == 'bottom' }}"
+                sequence: !input bottom_hold
+              - conditions: "{{ button == 'left' }}"
+                sequence: !input left_hold
+              - conditions: "{{ button == 'right' }}"
+                sequence: !input right_hold
+          # Repeat until the release of this button (or any new event of it), or max hold time
+          - repeat:
+              sequence:
+                - choose:
+                    - conditions: "{{ button == 'top' }}"
+                      sequence: !input top_hold_repeat
+                    - conditions: "{{ button == 'bottom' }}"
+                      sequence: !input bottom_hold_repeat
+                    - conditions: "{{ button == 'left' }}"
+                      sequence: !input left_hold_repeat
+                    - conditions: "{{ button == 'right' }}"
+                      sequence: !input right_hold_repeat
+                - wait_for_trigger:
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{%- set a = value_json.action | default('') -%}{{ 'updown' if a in ['brightness_stop', 'on', 'off', 'brightness_move_up', 'brightness_move_down'] else (a.split('_')[1] if a is match('^arrow_(left|right)_') else 'none') }}"
+                      payload: updown
+                      id: stop_updown
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{%- set a = value_json.action | default('') -%}{{ 'updown' if a in ['brightness_stop', 'on', 'off', 'brightness_move_up', 'brightness_move_down'] else (a.split('_')[1] if a is match('^arrow_(left|right)_') else 'none') }}"
+                      payload: left
+                      id: stop_left
+                    - trigger: mqtt
+                      topic: !input mqtt_topic
+                      value_template: "{%- set a = value_json.action | default('') -%}{{ 'updown' if a in ['brightness_stop', 'on', 'off', 'brightness_move_up', 'brightness_move_down'] else (a.split('_')[1] if a is match('^arrow_(left|right)_') else 'none') }}"
+                      payload: right
+                      id: stop_right
+                  timeout:
+                    milliseconds: "{{ repeat_interval | int }}"
+                  continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: >-
+                    {{ (wait.trigger is not none and wait.trigger.id == 'stop_' ~ stop_group)
+                       or (now().timestamp() - hold_start) > (max_hold_time | int) }}
+          - if: "{{ dims }}"
+            then:
+              - action: mqtt.publish
+                data:
+                  topic: "{{ base_topic }}/{{ dim_target }}/set"
+                  payload: '{"brightness_move": "stop"}'
+          - choose:
+              - conditions: "{{ button == 'top' }}"
+                sequence: !input top_hold_release
+              - conditions: "{{ button == 'bottom' }}"
+                sequence: !input bottom_hold_release
+              - conditions: "{{ button == 'left' }}"
+                sequence: !input left_hold_release
+              - conditions: "{{ button == 'right' }}"
+                sequence: !input right_hold_release
